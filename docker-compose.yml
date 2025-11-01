@@ -3,7 +3,7 @@ version: "3.7"
 services:
   db:
     container_name: ${PROJECT_NAME:-openimis}-db
-    image: ghcr.io/habtec/openimis-pgsql:${DB_TAG:-develop}
+    image: postgres:14-alpine  # <-- CORRECTED: Use official PostgreSQL image
     environment:
       - POSTGRES_PASSWORD=$PSQL_DB_PASSWORD
       - POSTGRES_DB=$PSQL_DB_NAME
@@ -19,28 +19,22 @@ services:
     restart: always
     ports:
       - 5432:5432
+      
   db-mssql:
-    container_name: ${PROJECT_NAME:-openimis}-mssql
-    image: ghcr.io/openimis/openimis-mssql:${DB_TAG:-develop}
-    restart: always
-    user: root
+    image: mcr.microsoft.com/mssql/server:2019-latest  # <-- CORRECTED: Use official MSSQL image
+    container_name: db-mssql
     environment:
-      - DB_PASSWORD=$MSSQL_DB_PASSWORD
-      - SA_PASSWORD=$MSSQL_DB_PASSWORD
-      - DB_NAME=$MSSQL_DB_NAME
-      - DB_USER=$MSSQL_DB_USER
-      - ACCEPT_EULA=Y
-      - INIT_MODE=demo
-    healthcheck:
-      test: "bash /app/healthcheck.sh"
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 100s
-    volumes:
-      - database-mssql:/var/opt/mssql/data
+      - ACCEPT_EULA=Y  # <-- Added EULA
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD}
+      - MSSQL_USER=${DB_USER}
+      - MSSQL_PASSWORD=${DB_PASSWORD}
+      - MSSQL_DB=${DB_NAME}
     ports:
-      - 1433:1433
+      - "1433:1433"
+    volumes:
+      - database-mssql:/var/opt/mssql  # <-- CORRECTED: Volume name must match below
+    restart: always
+
   opensearch:
     image: opensearchproject/opensearch:latest
     env_file:
@@ -54,6 +48,8 @@ services:
       - "OPENSEARCH_INITIAL_ADMIN_PASSWORD=${OPENSEARCH_PASSWORD}"
     volumes:
       - "opensearch-data:/usr/share/opensearch/data"
+    ports:
+    - "9200:9200"
 
 volumes:
   database:
